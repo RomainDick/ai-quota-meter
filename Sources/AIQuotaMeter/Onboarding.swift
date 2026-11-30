@@ -51,8 +51,8 @@ enum Onboarding {
 
     private static func offerHook(executable: String) {
         let accepted = ask(
-            title: "Lire le quota de Claude Code ?",
-            message: "Claude Code n'expose son quota qu'à sa ligne de statut. AI Quota Meter va remplacer la statusLine de ~/.claude/settings.json par la sienne : une sauvegarde est faite et ta statusLine actuelle, s'il y en a une, reste affichée. Tu pourras la retirer dans les réglages.",
+            title: "Suivre le quota depuis Claude Code ?",
+            message: "Facultatif : la connexion à Claude depuis le menu suffit. Le hook rafraîchit en plus le quota à chaque réponse de Claude Code dans le terminal. AI Quota Meter va remplacer la statusLine de ~/.claude/settings.json par la sienne : une sauvegarde est faite et ta statusLine actuelle, s'il y en a une, reste affichée. Tu pourras la retirer dans les réglages.",
             confirm: "Installer",
             cancel: "Plus tard"
         )

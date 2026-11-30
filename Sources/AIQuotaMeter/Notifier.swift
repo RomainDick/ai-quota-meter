@@ -46,6 +46,18 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         post(id: key, title: "AI Quota Meter \(version) disponible", body: "Ouvre l'app depuis la barre de menus pour mettre à jour.")
     }
 
+    func announceLoginExpired() {
+        guard !defaults.bool(forKey: Self.loginExpiredKey) else { return }
+        defaults.set(true, forKey: Self.loginExpiredKey)
+        post(id: Self.loginExpiredKey, title: "Connexion Claude expirée", body: "Ouvre AI Quota Meter et reconnecte-toi pour continuer à suivre le quota.")
+    }
+
+    func resetLoginExpired() {
+        defaults.removeObject(forKey: Self.loginExpiredKey)
+    }
+
+    private static let loginExpiredKey = "notified.claudeLoginExpired"
+
     private func post(id: String, title: String, body: String) {
         let content = UNMutableNotificationContent()
         content.title = title

@@ -9,6 +9,10 @@ case "--uninstall-hook":
     CLI.uninstallHook()
 case "--claude-quota":
     CLI.claudeQuota()
+case "--claude-login":
+    CLI.claudeLogin()
+case "--claude-logout":
+    CLI.claudeLogout()
 case "--update":
     CLI.update()
 default:

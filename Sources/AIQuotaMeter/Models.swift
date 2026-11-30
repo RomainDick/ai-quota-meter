@@ -47,6 +47,7 @@ struct ProviderUsage: Identifiable {
     var tokens = TokenTotals()
     var quotaUpdatedAt: Date?
     var detail: String?
+    var loginNeed: ClaudeLoginNeed?
 
     func isActive(at now: Date) -> Bool {
         guard let fiveHour else { return false }

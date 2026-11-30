@@ -82,6 +82,26 @@ enum CLI {
         done.wait()
     }
 
+    static func claudeLogin() -> Never {
+        Task {
+            do {
+                print("Valide la connexion dans le navigateur qui vient de s'ouvrir…")
+                ClaudeCredentials.save(try await ClaudeOAuth.login())
+                print("Connecté à Claude.")
+                exit(0)
+            } catch {
+                FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8))
+                exit(1)
+            }
+        }
+        dispatchMain()
+    }
+
+    static func claudeLogout() {
+        ClaudeCredentials.logout()
+        print("Déconnecté de Claude.")
+    }
+
     private static func describe(_ window: QuotaWindow?) -> String {
         guard let window else { return "—" }
         return "\(Int(window.usedPercent.rounded())) % (reset \(Formatting.time(window.resetsAt)))"

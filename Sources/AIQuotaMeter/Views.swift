@@ -49,6 +49,9 @@ struct UsagePopover: View {
             }
             ForEach(store.providers.filter { !store.settings.hiddenProviders.contains($0.id) }) { provider in
                 ProviderSection(provider: provider, settings: store.settings, projection: store.projection(for: provider), now: now)
+                if let need = provider.loginNeed {
+                    ClaudeLoginRow(store: store, need: need)
+                }
                 Divider()
             }
             if points.count >= 2 {
@@ -238,11 +241,29 @@ struct SettingsView: View {
             Text("Un outil sans fenêtre 5 h en cours est masqué automatiquement.")
                 .font(.caption).foregroundStyle(.secondary)
             Divider()
-            Text("Claude Code").font(.subheadline)
+            Text("Claude").font(.subheadline)
             Toggle("Lire le quota via le compte Claude", isOn: $store.accountQuota)
-            Text("Fonctionne aussi avec l'app de bureau : le jeton de Claude Code est lu dans le trousseau et envoyé uniquement à Anthropic.")
+            HStack {
+                Text(store.claudeLoggedIn ? "Connecté, renouvellement automatique" : "Non connecté")
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                if store.claudeLoginInProgress {
+                    ProgressView().controlSize(.small)
+                    Button("Annuler") { store.cancelClaudeLogin() }
+                } else if store.claudeLoggedIn {
+                    Button("Se déconnecter") { store.logoutFromClaude() }
+                } else {
+                    Button("Se connecter…") { store.loginToClaude() }
+                }
+            }
+            .disabled(!store.accountQuota)
+            Text("La connexion s'ouvre dans ton navigateur, sans terminal. Le jeton reste dans le trousseau de ton Mac et n'est envoyé qu'à Anthropic.")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let error = store.claudeLoginError {
+                Text(error).font(.caption).foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Text(hookDescription).font(.caption).foregroundStyle(.secondary)
                 Spacer()
@@ -292,6 +313,32 @@ struct SettingsView: View {
         case .outdated: return "Hook pointant vers un ancien emplacement"
         case .absent: return store.accountQuota ? "Hook statusLine absent (facultatif)" : "Hook absent : quota Claude non lu"
         case .unavailable: return "Range l'app dans Applications pour installer le hook"
+        }
+    }
+}
+
+struct ClaudeLoginRow: View {
+    @ObservedObject var store: UsageStore
+    let need: ClaudeLoginNeed
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                if store.claudeLoginInProgress {
+                    ProgressView().controlSize(.small)
+                    Text("Valide la connexion dans ton navigateur…").font(.caption)
+                    Spacer()
+                    Button("Annuler") { store.cancelClaudeLogin() }.controlSize(.small)
+                } else {
+                    Button(need == .reconnect ? "Se reconnecter à Claude" : "Se connecter à Claude") { store.loginToClaude() }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                }
+            }
+            if let error = store.claudeLoginError {
+                Text(error).font(.caption).foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }

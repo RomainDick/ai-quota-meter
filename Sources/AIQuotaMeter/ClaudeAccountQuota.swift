@@ -20,26 +20,36 @@ final class ClaudeAccountQuota {
 
     private(set) var latest: AccountQuota?
     private(set) var problem: String?
+    private(set) var loginNeed: ClaudeLoginNeed?
     private var lastAttempt: Date?
 
     func refreshIfDue(now: Date, force: Bool, forceRenew: Bool = false) async {
         guard Self.isEnabled else {
             latest = nil
+            loginNeed = nil
             return
         }
         let interval = force ? Self.minimumInterval : Self.pollInterval
         if let lastAttempt, now.timeIntervalSince(lastAttempt) < interval { return }
         lastAttempt = now
-        guard let token = await ClaudeCredentials.accessToken(now: now, forceRenew: forceRenew) else {
-            problem = ClaudeCredentials.problem(now: now)
-            return
+        switch await ClaudeCredentials.accessToken(now: now, forceRenew: forceRenew) {
+        case .failure(let failure):
+            problem = failure.message
+            loginNeed = failure.loginNeed
+        case .success(let token):
+            loginNeed = nil
+            if let quota = await Self.fetch(token: token, now: now) {
+                latest = quota
+                problem = nil
+            } else {
+                problem = "Anthropic n'a pas renvoyé de quota pour ce compte."
+            }
         }
-        if let quota = await Self.fetch(token: token, now: now) {
-            latest = quota
-            problem = nil
-        } else {
-            problem = "Anthropic n'a pas renvoyé de quota pour ce compte."
-        }
+    }
+
+    func reset() {
+        lastAttempt = nil
+        latest = nil
     }
 
     private static func fetch(token: String, now: Date) async -> AccountQuota? {

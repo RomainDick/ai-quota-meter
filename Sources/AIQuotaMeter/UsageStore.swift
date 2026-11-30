@@ -41,6 +41,10 @@ final class UsageStore: ObservableObject {
             refresh(force: true)
         }
     }
+    @Published private(set) var claudeLoggedIn = ClaudeCredentials.isLoggedIn
+    @Published private(set) var claudeLoginInProgress = false
+    @Published private(set) var claudeLoginError: String?
+    private var claudeLoginTask: Task<Void, Never>?
     @Published private(set) var isRefreshing = false
     private var refreshStartedAt = Date()
     private static let minimumSpinnerDuration: TimeInterval = 0.6
@@ -120,6 +124,37 @@ final class UsageStore: ObservableObject {
         }
     }
 
+    func loginToClaude() {
+        guard claudeLoginTask == nil else { return }
+        claudeLoginError = nil
+        claudeLoginInProgress = true
+        claudeLoginTask = Task { @MainActor in
+            do {
+                ClaudeCredentials.save(try await ClaudeOAuth.login())
+                claudeLoggedIn = true
+                notifier.resetLoginExpired()
+                claude.resetAccount()
+                refresh(force: true)
+            } catch ClaudeLoginError.cancelled {
+            } catch {
+                claudeLoginError = error.localizedDescription
+            }
+            claudeLoginInProgress = false
+            claudeLoginTask = nil
+        }
+    }
+
+    func cancelClaudeLogin() {
+        claudeLoginTask?.cancel()
+    }
+
+    func logoutFromClaude() {
+        ClaudeCredentials.logout()
+        claudeLoggedIn = false
+        claude.resetAccount()
+        refresh(force: true)
+    }
+
     func projection(for provider: ProviderUsage) -> Date? {
         history.projection(for: provider, now: Date())
     }
@@ -186,6 +221,10 @@ final class UsageStore: ObservableObject {
             isRefreshing = false
         }
         history.record(loaded, now: now)
+        if loaded.contains(where: { $0.loginNeed == .reconnect }) {
+            claudeLoggedIn = false
+            if settings.notifications { notifier.announceLoginExpired() }
+        }
         if settings.notifications { notifier.evaluate(loaded, settings: settings, now: now) }
         updateLabel()
     }

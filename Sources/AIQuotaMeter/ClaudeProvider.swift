@@ -17,9 +17,14 @@ final class ClaudeProvider {
     private var cache: [String: ParsedFile] = [:]
     private let account = ClaudeAccountQuota()
 
+    func resetAccount() {
+        account.reset()
+    }
+
     func load(now: Date, force: Bool) async -> ProviderUsage {
         var usage = ProviderUsage(id: "claude", name: "Claude", shortName: "C")
         await account.refreshIfDue(now: now, force: force)
+        usage.loginNeed = account.loginNeed
         let snapshot = readSnapshot()
         if let quota = account.latest, quota.fetchedAt > (snapshot?.fetchedAt ?? .distantPast) {
             apply(quota, to: &usage)
