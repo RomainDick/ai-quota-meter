@@ -7,6 +7,8 @@ case "--install-hook":
     CLI.installHook()
 case "--uninstall-hook":
     CLI.uninstallHook()
+case "--claude-quota":
+    CLI.claudeQuota()
 case "--update":
     CLI.update()
 default:

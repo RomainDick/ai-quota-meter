@@ -35,6 +35,12 @@ final class UsageStore: ObservableObject {
     @Published var automaticUpdateCheck = UserDefaults.standard.object(forKey: autoUpdateKey) as? Bool ?? true {
         didSet { UserDefaults.standard.set(automaticUpdateCheck, forKey: Self.autoUpdateKey) }
     }
+    @Published var accountQuota = ClaudeAccountQuota.isEnabled {
+        didSet {
+            UserDefaults.standard.set(accountQuota, forKey: ClaudeAccountQuota.enabledKey)
+            refresh(force: true)
+        }
+    }
     @Published private(set) var isRefreshing = false
     private var refreshStartedAt = Date()
     private static let minimumSpinnerDuration: TimeInterval = 0.6
@@ -101,7 +107,7 @@ final class UsageStore: ObservableObject {
         }
     }
 
-    func refresh() {
+    func refresh(force: Bool = false) {
         guard !isRefreshing else { return }
         isRefreshing = true
         refreshStartedAt = Date()
@@ -109,7 +115,7 @@ final class UsageStore: ObservableObject {
         let codex = codex
         Task.detached(priority: .utility) {
             let now = Date()
-            let loaded = [claude.load(now: now), codex.load(now: now)]
+            let loaded = [await claude.load(now: now, force: force), codex.load(now: now)]
             await MainActor.run { self.apply(loaded, now: now) }
         }
     }

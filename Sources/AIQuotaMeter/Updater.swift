@@ -47,6 +47,7 @@ enum UpdateError: LocalizedError {
 
 enum Updater {
     static let repository = "RomainDick/ai-quota-meter"
+    static let userAgent = "AIQuotaMeter"
     private static let archiveName = "AIQuotaMeter.zip"
     private static let checksumName = "AIQuotaMeter.zip.sha256"
     private static let requestTimeout: TimeInterval = 30
@@ -68,7 +69,7 @@ enum Updater {
         let base = "https://github.com/\(repository)/releases"
         var request = URLRequest(url: URL(string: "\(base)/latest")!)
         request.httpMethod = "HEAD"
-        request.setValue("AIQuotaMeter", forHTTPHeaderField: "User-Agent")
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = requestTimeout
         let (_, response) = try await URLSession.shared.data(for: request)
         try check(response)

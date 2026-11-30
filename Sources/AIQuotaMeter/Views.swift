@@ -61,7 +61,7 @@ struct UsagePopover: View {
             HStack {
                 Button { showingSettings = true } label: { Image(systemName: "gearshape") }
                     .help("Réglages")
-                Button { store.refresh() } label: {
+                Button { store.refresh(force: true) } label: {
                     HStack(spacing: 6) {
                         if store.isRefreshing {
                             ProgressView().controlSize(.small).scaleEffect(0.7).frame(width: 12, height: 12)
@@ -239,6 +239,10 @@ struct SettingsView: View {
                 .font(.caption).foregroundStyle(.secondary)
             Divider()
             Text("Claude Code").font(.subheadline)
+            Toggle("Lire le quota via le compte Claude", isOn: $store.accountQuota)
+            Text("Fonctionne aussi avec l'app de bureau : le jeton de Claude Code est lu dans le trousseau et envoyé uniquement à Anthropic.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Text(hookDescription).font(.caption).foregroundStyle(.secondary)
                 Spacer()
@@ -286,7 +290,7 @@ struct SettingsView: View {
         switch store.hookStatus {
         case .installed: return "Hook statusLine actif"
         case .outdated: return "Hook pointant vers un ancien emplacement"
-        case .absent: return "Hook absent : quota Claude non lu"
+        case .absent: return store.accountQuota ? "Hook statusLine absent (facultatif)" : "Hook absent : quota Claude non lu"
         case .unavailable: return "Range l'app dans Applications pour installer le hook"
         }
     }

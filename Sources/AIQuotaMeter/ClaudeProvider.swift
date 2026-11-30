@@ -15,28 +15,41 @@ final class ClaudeProvider {
     private let home = FileManager.default.homeDirectoryForCurrentUser
     private var projectsRoot: URL { home.appendingPathComponent(".claude/projects") }
     private var cache: [String: ParsedFile] = [:]
+    private let account = ClaudeAccountQuota()
 
-    func load(now: Date) -> ProviderUsage {
+    func load(now: Date, force: Bool) async -> ProviderUsage {
         var usage = ProviderUsage(id: "claude", name: "Claude", shortName: "C")
-        readSnapshot(into: &usage)
+        await account.refreshIfDue(now: now, force: force)
+        let snapshot = readSnapshot()
+        if let quota = account.latest, quota.fetchedAt > (snapshot?.fetchedAt ?? .distantPast) {
+            apply(quota, to: &usage)
+        } else if let snapshot {
+            apply(snapshot, to: &usage)
+        }
+        if usage.fiveHour == nil && usage.weekly == nil {
+            usage.detail = snapshot == nil && account.latest == nil
+                ? "Quota introuvable : ouvre Claude (app de bureau ou terminal) pour rafraîchir la connexion. Il inclut l'usage Cowork et claude.ai, le quota étant commun."
+                : "Quota indisponible pour ce type de compte"
+        }
         usage.tokens = scanTokens(now: now)
         return usage
     }
 
-    private func readSnapshot(into usage: inout ProviderUsage) {
+    private func apply(_ quota: AccountQuota, to usage: inout ProviderUsage) {
+        usage.fiveHour = quota.fiveHour
+        usage.weekly = quota.weekly
+        usage.quotaUpdatedAt = quota.fetchedAt
+    }
+
+    private func readSnapshot() -> AccountQuota? {
         guard let data = try? Data(contentsOf: AppPaths.snapshotURL),
-              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
-            usage.detail = "Quota transmis uniquement par Claude Code lancé dans un terminal (commande claude), pas par l'app de bureau. Il inclut l'usage Cowork et claude.ai, le quota étant commun."
-            return
-        }
-        usage.fiveHour = quotaWindow(object["fiveHour"], percentKey: "used_percentage")
-        usage.weekly = quotaWindow(object["sevenDay"], percentKey: "used_percentage")
-        if let updated = (object["updatedAt"] as? NSNumber)?.doubleValue {
-            usage.quotaUpdatedAt = Date(timeIntervalSince1970: updated)
-        }
-        if usage.fiveHour == nil && usage.weekly == nil {
-            usage.detail = "Quota indisponible pour ce type de compte"
-        }
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let updated = (object["updatedAt"] as? NSNumber)?.doubleValue else { return nil }
+        return AccountQuota(
+            fiveHour: quotaWindow(object["fiveHour"], percentKey: "used_percentage"),
+            weekly: quotaWindow(object["sevenDay"], percentKey: "used_percentage"),
+            fetchedAt: Date(timeIntervalSince1970: updated)
+        )
     }
 
     private func scanTokens(now: Date) -> TokenTotals {

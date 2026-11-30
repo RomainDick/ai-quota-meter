@@ -67,6 +67,26 @@ enum CLI {
         exit(status)
     }
 
+    static func claudeQuota() {
+        let done = DispatchSemaphore(value: 0)
+        Task {
+            let account = ClaudeAccountQuota()
+            await account.refreshIfDue(now: Date(), force: true)
+            if let quota = account.latest {
+                print("Compte Claude : 5 h \(describe(quota.fiveHour)) · semaine \(describe(quota.weekly))")
+            } else {
+                print("Compte Claude : quota indisponible (jeton absent, expiré ou refusé, ou option désactivée)")
+            }
+            done.signal()
+        }
+        done.wait()
+    }
+
+    private static func describe(_ window: QuotaWindow?) -> String {
+        guard let window else { return "—" }
+        return "\(Int(window.usedPercent.rounded())) % (reset \(Formatting.time(window.resetsAt)))"
+    }
+
     private static func percent(_ raw: Any?) -> Int? {
         guard let value = (raw as? [String: Any])?["used_percentage"] as? NSNumber else { return nil }
         return Int(value.doubleValue.rounded(.down))

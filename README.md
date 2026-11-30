@@ -44,9 +44,10 @@ Venant d'**AI Usage Bar** (ancien nom, 0.3.0 et avant) : installe la nouvelle ve
 
 ## Fonctionnement
 
-- **Claude Code** : le quota n'est exposé que dans l'entrée JSON de la `statusLine`. L'installation remplace la `statusLine` par `AIQuotaMeter --statusline`, qui enregistre un relevé dans `~/Library/Application Support/ai-usage-bar/` puis affiche l'ancienne `statusLine` si tu en avais une (elle est conservée et chaînée, et `~/.claude/settings.json` est sauvegardé dans `settings.json.ai-usage-bar.bak`). Le quota Claude n'est donc mis à jour que pendant une session Claude Code.
+- **Claude, via le compte** : toutes les 5 minutes, l'app lit le jeton de connexion de Claude Code dans le trousseau macOS (avec l'outil `security`, comme Claude Code) et demande le quota à Anthropic. Ça fonctionne avec l'app de bureau Claude seule, sans terminal, et le quota inclut Cowork et claude.ai. Le jeton n'est ni conservé, ni journalisé, ni renouvelé par l'app : s'il a expiré, la dernière valeur reste affichée jusqu'à ce que Claude soit rouvert. Cette lecture se désactive dans les réglages. Diagnostic : `~/Applications/AIQuotaMeter.app/Contents/MacOS/AIQuotaMeter --claude-quota`.
+- **Claude, via la `statusLine`** (facultatif) : l'installation remplace la `statusLine` par `AIQuotaMeter --statusline`, qui enregistre un relevé dans `~/Library/Application Support/ai-usage-bar/` puis affiche l'ancienne `statusLine` si tu en avais une (elle est conservée et chaînée, et `~/.claude/settings.json` est sauvegardé dans `settings.json.ai-usage-bar.bak`). Le relevé le plus récent des deux sources est affiché.
 - **Codex** : le quota et les tokens sont lus dans `~/.codex/sessions`.
-- Aucune donnée de consommation ne quitte la machine. Seule la recherche de mise à jour contacte GitHub, sans rien envoyer d'autre que la requête.
+- Les tokens consommés ne quittent pas la machine. Le jeton Claude n'est envoyé qu'à `api.anthropic.com`, et la recherche de mise à jour contacte GitHub sans rien envoyer d'autre que la requête. L'adresse de quota d'Anthropic n'est pas documentée publiquement : si elle change, seule la `statusLine` reste utilisable.
 
 ## Compiler depuis les sources
 
