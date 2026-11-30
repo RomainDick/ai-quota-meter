@@ -16,7 +16,7 @@ Requiert macOS 13 ou plus récent.
 2. Ouvre l'app. La première fois, macOS la bloque car elle n'est pas notarisée par Apple :
    - **macOS 15 et plus** : Réglages Système › Confidentialité et sécurité, puis **Ouvrir quand même** en bas de la page ;
    - **macOS 13 et 14** : clic droit sur l'app › Ouvrir, puis **Ouvrir**.
-3. Au premier lancement, l'app propose de se ranger dans Applications si elle n'y est pas, puis d'installer le hook Claude Code. Relance ensuite tes sessions Claude Code.
+3. Au premier lancement, l'app propose de se ranger dans Applications si elle n'y est pas, puis d'installer le hook Claude Code. Le hook est facultatif : le quota Claude est aussi lu via ton compte, y compris avec l'app de bureau seule.
 
 Le hook se retire ou se réinstalle dans les réglages de l'app (roue crantée), qui proposent aussi **Désinstaller AI Quota Meter** : hook retiré, `statusLine` précédente restaurée, données supprimées et app mise à la corbeille.
 
