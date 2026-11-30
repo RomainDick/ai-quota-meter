@@ -9,8 +9,6 @@ struct AccountQuota {
 final class ClaudeAccountQuota {
     static let enabledKey = "claude.accountQuota"
     private static let endpoint = URL(string: "https://api.anthropic.com/api/oauth/usage")!
-    private static let keychainService = "Claude Code-credentials"
-    private static let securityTool = "/usr/bin/security"
     private static let betaHeader = "oauth-2025-04-20"
     private static let pollInterval: TimeInterval = 5 * 60
     private static let minimumInterval: TimeInterval = 30
@@ -21,9 +19,10 @@ final class ClaudeAccountQuota {
     }
 
     private(set) var latest: AccountQuota?
+    private(set) var problem: String?
     private var lastAttempt: Date?
 
-    func refreshIfDue(now: Date, force: Bool) async {
+    func refreshIfDue(now: Date, force: Bool, forceRenew: Bool = false) async {
         guard Self.isEnabled else {
             latest = nil
             return
@@ -31,31 +30,16 @@ final class ClaudeAccountQuota {
         let interval = force ? Self.minimumInterval : Self.pollInterval
         if let lastAttempt, now.timeIntervalSince(lastAttempt) < interval { return }
         lastAttempt = now
-        guard let token = Self.accessToken(now: now) else { return }
-        if let quota = await Self.fetch(token: token, now: now) { latest = quota }
-    }
-
-    private static func accessToken(now: Date) -> String? {
-        let process = Process()
-        let output = Pipe()
-        process.executableURL = URL(fileURLWithPath: securityTool)
-        process.arguments = ["find-generic-password", "-s", keychainService, "-w"]
-        process.standardOutput = output
-        process.standardError = FileHandle.nullDevice
-        do {
-            try process.run()
-        } catch {
-            return nil
+        guard let token = await ClaudeCredentials.accessToken(now: now, forceRenew: forceRenew) else {
+            problem = ClaudeCredentials.problem(now: now)
+            return
         }
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0,
-              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let oauth = object["claudeAiOauth"] as? [String: Any],
-              let token = oauth["accessToken"] as? String else { return nil }
-        if let expires = (oauth["expiresAt"] as? NSNumber)?.doubleValue,
-           Date(timeIntervalSince1970: expires / 1000) <= now { return nil }
-        return token
+        if let quota = await Self.fetch(token: token, now: now) {
+            latest = quota
+            problem = nil
+        } else {
+            problem = "Anthropic n'a pas renvoyé de quota pour ce compte."
+        }
     }
 
     private static func fetch(token: String, now: Date) async -> AccountQuota? {

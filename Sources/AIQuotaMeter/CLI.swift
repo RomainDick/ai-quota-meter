@@ -71,11 +71,11 @@ enum CLI {
         let done = DispatchSemaphore(value: 0)
         Task {
             let account = ClaudeAccountQuota()
-            await account.refreshIfDue(now: Date(), force: true)
+            await account.refreshIfDue(now: Date(), force: true, forceRenew: CommandLine.arguments.contains("--renew"))
             if let quota = account.latest {
                 print("Compte Claude : 5 h \(describe(quota.fiveHour)) · semaine \(describe(quota.weekly))")
             } else {
-                print("Compte Claude : quota indisponible (jeton absent, expiré ou refusé, ou option désactivée)")
+                print("Compte Claude : \(ClaudeAccountQuota.isEnabled ? account.problem ?? "quota indisponible" : "lecture désactivée dans les réglages")")
             }
             done.signal()
         }

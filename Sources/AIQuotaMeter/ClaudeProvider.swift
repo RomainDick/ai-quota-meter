@@ -27,9 +27,9 @@ final class ClaudeProvider {
             apply(snapshot, to: &usage)
         }
         if usage.fiveHour == nil && usage.weekly == nil {
-            usage.detail = snapshot == nil && account.latest == nil
-                ? "Quota introuvable : ouvre Claude (app de bureau ou terminal) pour rafraîchir la connexion. Il inclut l'usage Cowork et claude.ai, le quota étant commun."
-                : "Quota indisponible pour ce type de compte"
+            usage.detail = account.problem ?? (ClaudeAccountQuota.isEnabled
+                ? "Quota indisponible pour ce type de compte"
+                : "Active « Lire le quota via le compte Claude » dans les réglages, ou installe le hook statusLine.")
         }
         usage.tokens = scanTokens(now: now)
         return usage
