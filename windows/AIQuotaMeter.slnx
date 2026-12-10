@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AIQuotaMeter.Core/AIQuotaMeter.Core.csproj" />
+    <Project Path="src/AIQuotaMeter/AIQuotaMeter.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AIQuotaMeter.Core.Tests/AIQuotaMeter.Core.Tests.csproj" />
+  </Folder>
+</Solution>
