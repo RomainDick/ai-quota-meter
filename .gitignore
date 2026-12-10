@@ -3,3 +3,6 @@ build/
 .swiftpm/
 .DS_Store
 *.zip
+windows/**/bin/
+windows/**/obj/
+windows/**/publish/

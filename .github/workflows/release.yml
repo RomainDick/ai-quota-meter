@@ -25,3 +25,29 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" AIQuotaMeter.dmg AIQuotaMeter.dmg.sha256 AIQuotaMeter.zip AIQuotaMeter.zip.sha256 --title "$GITHUB_REF_NAME" --notes-file .github/release-notes.md --generate-notes
+
+  windows:
+    needs: release
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+      - name: Test
+        run: dotnet test
+      - name: Publish
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          dotnet publish src/AIQuotaMeter -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:Version=$version -o publish
+          Compress-Archive -Path publish/AIQuotaMeter.exe -DestinationPath AIQuotaMeter-windows-x64.zip
+          $hash = (Get-FileHash -Algorithm SHA256 AIQuotaMeter-windows-x64.zip).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText("$PWD/AIQuotaMeter-windows-x64.zip.sha256", "$hash  AIQuotaMeter-windows-x64.zip`n")
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$env:GITHUB_REF_NAME" AIQuotaMeter-windows-x64.zip AIQuotaMeter-windows-x64.zip.sha256

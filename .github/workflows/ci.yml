@@ -12,3 +12,18 @@ jobs:
       - uses: actions/checkout@v5
       - name: Build
         run: UNIVERSAL=1 ./scripts/package.sh
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+      - name: Test
+        run: dotnet test
+      - name: Publish
+        run: dotnet publish src/AIQuotaMeter -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish

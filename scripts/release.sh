@@ -16,7 +16,8 @@ if git rev-parse "v$VERSION" >/dev/null 2>&1; then
 fi
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Resources/Info.plist
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION" Resources/Info.plist
-git add Resources/Info.plist
+sed -i '' -E "s#<Version>[^<]*</Version>#<Version>$VERSION</Version>#" windows/Directory.Build.props
+git add Resources/Info.plist windows/Directory.Build.props
 git commit -m "chore: release v$VERSION"
 git tag -a "v$VERSION" -m "v$VERSION"
 git push origin HEAD "v$VERSION"

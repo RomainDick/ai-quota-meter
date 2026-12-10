@@ -11,3 +11,13 @@ Installation en une commande, sans blocage macOS :
 ```sh
 curl -fsSL https://raw.githubusercontent.com/RomainDick/ai-quota-meter/main/install.sh | sh
 ```
+
+## Windows (10 et 11, x64)
+
+Installation en une commande dans PowerShell, sans avertissement SmartScreen :
+
+```powershell
+irm https://raw.githubusercontent.com/RomainDick/ai-quota-meter/main/install.ps1 | iex
+```
+
+Ou télécharge **AIQuotaMeter-windows-x64.zip**, extrais **AIQuotaMeter.exe** et lance-le ; SmartScreen avertit car l'exe n'est pas signé : **Informations complémentaires › Exécuter quand même**.

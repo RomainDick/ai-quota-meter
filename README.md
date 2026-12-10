@@ -1,6 +1,6 @@
 # AI Quota Meter
 
-Application de barre de menus macOS qui affiche la consommation de **Claude Code** et **Codex** :
+Application de barre de menus macOS, et de zone de notification Windows, qui affiche la consommation de **Claude Code** et **Codex** :
 
 - fenêtre de 5 h et quota hebdomadaire, en jauges colorées (vert / orange / rouge) ou en texte ;
 - tokens consommés sur 5 h, aujourd'hui et sur 7 jours ;
@@ -8,7 +8,7 @@ Application de barre de menus macOS qui affiche la consommation de **Claude Code
 - historique du jour, notifications aux seuils et à la réinitialisation ;
 - masquage automatique d'un outil sans fenêtre en cours.
 
-Requiert macOS 13 ou plus récent.
+Requiert macOS 13 ou plus récent, ou Windows 10 ou 11 (x64) : voir [Windows](#windows).
 
 ## Installation
 
@@ -49,6 +49,31 @@ Venant d'**AI Usage Bar** (ancien nom, 0.3.0 et avant) : installe la nouvelle ve
 - **Codex** : le quota et les tokens sont lus dans `~/.codex/sessions`.
 - Les tokens consommés ne quittent pas la machine. Le jeton Claude n'est envoyé qu'à Anthropic (`api.anthropic.com` et `platform.claude.com`), et la recherche de mise à jour contacte GitHub sans rien envoyer d'autre que la requête. L'adresse de quota d'Anthropic n'est pas documentée publiquement : si elle change, seule la `statusLine` reste utilisable.
 
+## Windows
+
+Installation en une commande dans PowerShell :
+
+```powershell
+irm https://raw.githubusercontent.com/RomainDick/ai-quota-meter/main/install.ps1 | iex
+```
+
+Le script vérifie la somme de contrôle, copie `AIQuotaMeter.exe` dans `%LOCALAPPDATA%\Programs\AIQuotaMeter`, ajoute **AI Quota Meter** au menu Démarrer et lance l'app, sans avertissement SmartScreen. En téléchargeant à la main **AIQuotaMeter-windows-x64.zip** depuis les releases, SmartScreen avertit car l'exe n'est pas signé : **Informations complémentaires › Exécuter quand même**.
+
+- L'icône s'affiche dans la zone de notification. Sous Windows 11, elle est d'abord rangée dans le menu des icônes cachées (flèche ^) : fais-la glisser dans la barre des tâches pour la garder visible. Clic gauche pour ouvrir le détail, clic droit pour le menu.
+- Le jeton Claude est chiffré pour ta session Windows (DPAPI) dans `%LOCALAPPDATA%\AIQuotaMeter`, avec les réglages et l'historique. Sans connexion, l'app lit en secours le jeton de Claude Code dans `%USERPROFILE%\.claude\.credentials.json`.
+- Codex est lu dans `%USERPROFILE%\.codex\sessions`. Un Codex lancé dans WSL range ses sessions dans le système de fichiers Linux : l'app ne les voit pas.
+- Pas de `statusLine` sous Windows : le quota Claude vient uniquement du compte.
+- Le démarrage avec Windows, la recherche de mise à jour et la désinstallation sont dans les réglages. Une mise à jour remplace l'exe sur place et relance l'app.
+- En ligne de commande : `AIQuotaMeter.exe --claude-login`, `--claude-logout`, `--claude-quota [--renew]` et `--update`. Dans PowerShell, ajoute `| Write-Output` pour que la console attende la fin de la commande, l'exe étant une application graphique.
+
+Compiler depuis les sources requiert le SDK .NET 11 :
+
+```powershell
+cd windows
+dotnet test
+dotnet publish src/AIQuotaMeter -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+```
+
 ## Compiler depuis les sources
 
 Requiert les outils de développement Apple (`xcode-select --install`).
@@ -65,7 +90,7 @@ cd ai-quota-meter
 ./scripts/release.sh 0.4.0
 ```
 
-Le script met à jour la version, crée le tag et le pousse. GitHub Actions construit alors un binaire universel (Apple Silicon et Intel) et publie `AIQuotaMeter.dmg` et `AIQuotaMeter.zip`, avec leurs sommes de contrôle, dans les releases.
+Le script met à jour la version, crée le tag et le pousse. GitHub Actions construit alors un binaire universel (Apple Silicon et Intel) et publie `AIQuotaMeter.dmg` et `AIQuotaMeter.zip`, puis l'exe Windows `AIQuotaMeter-windows-x64.zip`, avec leurs sommes de contrôle, dans les releases.
 
 ## Limites
 
